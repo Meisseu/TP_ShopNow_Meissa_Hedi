@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.env
+.venv/
+
+# VS Code
+.vscode/
+
+# Logs / Data
+data/events/
+checkpoints/
+spark-warehouse/
+
+# Node / Web (if any)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

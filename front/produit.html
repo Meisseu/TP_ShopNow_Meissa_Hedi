@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopNow+ - Produit</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>ShopNow+</h1>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="panier.html">Panier <span id="cart-count">(0)</span></a>
+        </nav>
+    </header>
+    
+    <main>
+        <div id="product-detail"></div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const productId = params.get('id');
+            
+            if (productId) {
+                const product = await fetchProduct(productId);
+                displayProductDetail(product);
+                logEvent('produit_consulte', {
+                    id_produit: productId,
+                    canal: 'web',
+                    referer: document.referrer || 'direct'
+                });
+            }
+        });
+
+        async function fetchProduct(id) {
+            try {
+                const response = await fetch(`http://localhost:5000/produits/${id}`);
+                return await response.json();
+            } catch (error) {
+                // Mock si API indisponible
+                const products = {
+                    'p001': {id: 'p001', nom: 'Laptop Dell XPS', prix: 1299.99, stock: 15, categorie: 'Informatique', description: 'Ordinateur portable haute performance'},
+                    'p002': {id: 'p002', nom: 'iPhone 15 Pro', prix: 1199.99, stock: 3, categorie: 'Téléphonie', description: 'Smartphone dernière génération'},
+                    'p003': {id: 'p003', nom: 'Casque Sony WH-1000XM5', prix: 349.99, stock: 25, categorie: 'Audio', description: 'Casque à réduction de bruit active'},
+                };
+                return products[id] || {id, nom: 'Produit inconnu', prix: 0, stock: 0};
+            }
+        }
+
+        function displayProductDetail(p) {
+            const container = document.getElementById('product-detail');
+            container.innerHTML = `
+                <div class="product-detail-card">
+                    <h2>${p.nom}</h2>
+                    <p class="description">${p.description || 'Description non disponible'}</p>
+                    <p class="price-large">${p.prix.toFixed(2)} €</p>
+                    <p class="stock ${p.stock === 0 ? 'out-of-stock' : p.stock < 5 ? 'low-stock' : 'in-stock'}">
+                        ${p.stock === 0 ? '❌ Rupture de stock' : p.stock < 5 ? `⚠️ Stock faible : ${p.stock} restants` : `✅ En stock : ${p.stock} disponibles`}
+                    </p>
+                    <div class="quantity-selector">
+                        <label>Quantité :</label>
+                        <input type="number" id="quantity" value="1" min="1" max="${p.stock}" ${p.stock === 0 ? 'disabled' : ''}>
+                    </div>
+                    <button onclick="addToCartFromDetail('${p.id}', '${p.nom}', ${p.prix})" 
+                            ${p.stock === 0 ? 'disabled' : ''} 
+                            class="btn-add-large">Ajouter au panier</button>
+                    <a href="index.html" class="btn-back">← Retour au catalogue</a>
+                </div>
+            `;
+        }
+
+        function addToCartFromDetail(id, nom, prix) {
+            const quantity = parseInt(document.getElementById('quantity').value) || 1;
+            addToCart(id, nom, prix, quantity);
+        }
+    </script>
+</body>
+</html>

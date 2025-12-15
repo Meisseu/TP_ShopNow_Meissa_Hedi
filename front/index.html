@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopNow+ - Catalogue</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>ShopNow+</h1>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="panier.html">Panier <span id="cart-count">(0)</span></a>
+        </nav>
+    </header>
+    
+    <main>
+        <h2>Catalogue produits</h2>
+        <div id="product-list" class="product-grid"></div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        // Charger et afficher le catalogue
+        window.addEventListener('DOMContentLoaded', async () => {
+            const products = await fetchProducts();
+            displayProducts(products);
+        });
+
+        async function fetchProducts() {
+            try {
+                const response = await fetch('http://localhost:5000/produits');
+                return await response.json();
+            } catch (error) {
+                console.error('Erreur chargement produits:', error);
+                // Produits mock si API indisponible
+                return [
+                    {id: 'p001', nom: 'Laptop Dell XPS', prix: 1299.99, stock: 15, categorie: 'Informatique'},
+                    {id: 'p002', nom: 'iPhone 15 Pro', prix: 1199.99, stock: 3, categorie: 'Téléphonie'},
+                    {id: 'p003', nom: 'Casque Sony WH-1000XM5', prix: 349.99, stock: 25, categorie: 'Audio'},
+                    {id: 'p004', nom: 'Tablette iPad Air', prix: 699.99, stock: 0, categorie: 'Informatique'},
+                    {id: 'p005', nom: 'Montre Apple Watch', prix: 449.99, stock: 8, categorie: 'Accessoires'}
+                ];
+            }
+        }
+
+        function displayProducts(products) {
+            const container = document.getElementById('product-list');
+            container.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <h3>${p.nom}</h3>
+                    <p class="price">${p.prix.toFixed(2)} €</p>
+                    <p class="stock ${p.stock === 0 ? 'out-of-stock' : p.stock < 5 ? 'low-stock' : 'in-stock'}">
+                        ${p.stock === 0 ? '❌ Rupture' : p.stock < 5 ? `⚠️ Stock faible (${p.stock})` : `✅ En stock (${p.stock})`}
+                    </p>
+                    <button onclick="viewProduct('${p.id}')" class="btn-view">Voir détails</button>
+                    <button onclick="addToCart('${p.id}', '${p.nom}', ${p.prix})" 
+                            ${p.stock === 0 ? 'disabled' : ''} 
+                            class="btn-add">Ajouter au panier</button>
+                </div>
+            `).join('');
+        }
+
+        function viewProduct(id) {
+            logEvent('produit_consulte', {id_produit: id, canal: 'web'});
+            window.location.href = `produit.html?id=${id}`;
+        }
+    </script>
+</body>
+</html>

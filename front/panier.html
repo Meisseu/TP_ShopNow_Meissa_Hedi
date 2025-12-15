@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopNow+ - Panier</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>ShopNow+</h1>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="panier.html">Panier <span id="cart-count">(0)</span></a>
+        </nav>
+    </header>
+    
+    <main>
+        <h2>Mon panier</h2>
+        <div id="cart-items"></div>
+        <div id="cart-total"></div>
+        <div id="cart-actions"></div>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            displayCart();
+        });
+
+        function displayCart() {
+            const cart = getCart();
+            const itemsContainer = document.getElementById('cart-items');
+            const totalContainer = document.getElementById('cart-total');
+            const actionsContainer = document.getElementById('cart-actions');
+
+            if (cart.length === 0) {
+                itemsContainer.innerHTML = '<p class="empty-cart">Votre panier est vide</p>';
+                totalContainer.innerHTML = '';
+                actionsContainer.innerHTML = '<a href="index.html" class="btn-back">← Continuer mes achats</a>';
+                return;
+            }
+
+            const total = cart.reduce((sum, item) => sum + item.prix * item.quantite, 0);
+
+            itemsContainer.innerHTML = `
+                <table class="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Produit</th>
+                            <th>Prix unitaire</th>
+                            <th>Quantité</th>
+                            <th>Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${cart.map((item, index) => `
+                            <tr>
+                                <td>${item.nom}</td>
+                                <td>${item.prix.toFixed(2)} €</td>
+                                <td>
+                                    <input type="number" value="${item.quantite}" min="1" 
+                                           onchange="updateQuantity(${index}, this.value)"
+                                           class="quantity-input">
+                                </td>
+                                <td>${(item.prix * item.quantite).toFixed(2)} €</td>
+                                <td><button onclick="removeFromCart(${index})" class="btn-remove">🗑️</button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            totalContainer.innerHTML = `
+                <div class="cart-summary">
+                    <p class="total-line">Total : <strong>${total.toFixed(2)} €</strong></p>
+                </div>
+            `;
+
+            actionsContainer.innerHTML = `
+                <div class="cart-buttons">
+                    <a href="index.html" class="btn-secondary">← Continuer mes achats</a>
+                    <button onclick="validateOrder()" class="btn-primary">Valider la commande</button>
+                </div>
+            `;
+        }
+
+        function updateQuantity(index, newQuantity) {
+            const cart = getCart();
+            cart[index].quantite = parseInt(newQuantity);
+            saveCart(cart);
+            displayCart();
+            updateCartCount();
+        }
+
+        function removeFromCart(index) {
+            const cart = getCart();
+            cart.splice(index, 1);
+            saveCart(cart);
+            displayCart();
+            updateCartCount();
+        }
+
+        async function validateOrder() {
+            const cart = getCart();
+            if (cart.length === 0) return;
+
+            const total = cart.reduce((sum, item) => sum + item.prix * item.quantite, 0);
+            const commande = {
+                id_commande: 'cmd_' + Date.now(),
+                id_client: 'client_' + Math.random().toString(36).substr(2, 9),
+                items: cart.map(item => ({
+                    id_produit: item.id,
+                    quantite: item.quantite,
+                    prix: item.prix
+                })),
+                total_ht: (total / 1.2).toFixed(2),
+                total_ttc: total.toFixed(2),
+                devise: 'EUR',
+                timestamp: new Date().toISOString(),
+                moyen_paiement: 'carte_bancaire',
+                statut_commande: 'validee'
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/commandes', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(commande)
+                });
+                
+                if (response.ok) {
+                    logEvent('commande_validee', commande);
+                    clearCart();
+                    alert('Commande validée ! Numéro : ' + commande.id_commande);
+                    window.location.href = 'index.html';
+                } else {
+                    alert('Erreur lors de la validation de la commande');
+                }
+            } catch (error) {
+                console.error('Erreur API:', error);
+                // Validation mock
+                logEvent('commande_validee', commande);
+                clearCart();
+                alert('Commande validée (mode démo) ! Numéro : ' + commande.id_commande);
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>
